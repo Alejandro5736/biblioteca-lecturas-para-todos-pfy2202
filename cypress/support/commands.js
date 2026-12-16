@@ -1,0 +1,1 @@
+// Comandos personalizados de Cypress para Lecturas para Todos

@@ -1,0 +1,4 @@
+/* Estilos complementarios de apoyo junto a Tailwind CSS */
+.app-container {
+  min-height: 100vh;
+}
