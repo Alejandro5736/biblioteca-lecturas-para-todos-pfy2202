@@ -1,55 +1,53 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { Link, Route, Routes, useLocation } from 'react-router-dom';
 import BookCatalog from './components/BookCatalog';
 import UserLoans from './components/UserLoans';
+import './App.css';
 
 function App() {
-  const [activeTab, setActiveTab] = useState('catalog');
-  const [selectedGenre, setSelectedGenre] = useState('Todos');
+  const { pathname } = useLocation();
+  const isLoans = pathname === '/loans';
 
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-900">
-      <header className="bg-emerald-900 text-white shadow">
-        <div className="max-w-5xl mx-auto px-4 py-5 flex flex-wrap items-center justify-between gap-4">
+    <div className="app-container bg-slate-50 text-slate-900">
+      <header className="bg-emerald-950 text-white shadow">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-4">
           <div>
             <h1 className="text-2xl font-bold tracking-tight">Lecturas para Todos</h1>
             <p className="text-sm text-emerald-200">
               Consulta de catálogo, disponibilidad de copias y préstamos activos
             </p>
           </div>
-
-          <nav aria-label="Secciones principales" className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => setActiveTab('catalog')}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold transition ${
-                activeTab === 'catalog'
+          <nav aria-label="Navegación principal" className="flex gap-2">
+            <Link
+              to="/"
+              className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
+                !isLoans
                   ? 'bg-white text-emerald-950'
-                  : 'bg-emerald-800 text-white hover:bg-emerald-700'
+                  : 'bg-emerald-900 text-white hover:bg-emerald-800'
               }`}
             >
               Catálogo de Libros
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('loans')}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold transition ${
-                activeTab === 'loans'
+            </Link>
+            <Link
+              to="/loans"
+              className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
+                isLoans
                   ? 'bg-white text-emerald-950'
-                  : 'bg-emerald-800 text-white hover:bg-emerald-700'
+                  : 'bg-emerald-900 text-white hover:bg-emerald-800'
               }`}
             >
               Préstamos por Usuario
-            </button>
+            </Link>
           </nav>
         </div>
       </header>
 
-      <main className="max-w-5xl mx-auto px-4 py-8">
-        {activeTab === 'catalog' ? (
-          <BookCatalog selectedGenre={selectedGenre} onSelectGenre={setSelectedGenre} />
-        ) : (
-          <UserLoans />
-        )}
+      <main className="mx-auto max-w-6xl px-6 py-8">
+        <Routes>
+          <Route path="/" element={<BookCatalog />} />
+          <Route path="/loans" element={<UserLoans />} />
+        </Routes>
       </main>
     </div>
   );

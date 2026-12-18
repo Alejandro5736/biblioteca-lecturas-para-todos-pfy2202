@@ -1,61 +1,71 @@
 import React, { useEffect, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { setSelectedGenre } from '../store/librarySlice';
 
 const GENRES = ['Todos', 'Ficción', 'Ciencia', 'Historia'];
 
-function BookCatalog({ selectedGenre, onSelectGenre }) {
+function BookCatalog() {
+  const dispatch = useDispatch();
+  const selectedGenre = useSelector((state) => state.library.selectedGenre);
   const [books, setBooks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    let active = true;
+    let isMounted = true;
     setLoading(true);
     setError('');
 
-    const query = selectedGenre && selectedGenre !== 'Todos'
-      ? `?genre=${encodeURIComponent(selectedGenre)}`
-      : '';
+    const query =
+      selectedGenre && selectedGenre !== 'Todos'
+        ? `?genre=${encodeURIComponent(selectedGenre)}`
+        : '';
 
     fetch(`/api/books${query}`)
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error('No se pudieron cargar los libros.');
+      .then((res) => {
+        if (!res.ok) {
+          throw new Error('Error al cargar libros');
         }
-        return response.json();
+        return res.json();
       })
       .then((data) => {
-        if (active) {
-          const capped = selectedGenre !== 'Todos' ? data.slice(0, 10) : data;
-          setBooks(capped);
-          setLoading(false);
-        }
+        if (!isMounted) return;
+        const list = Array.isArray(data)
+          ? data
+          : Array.isArray(data?.books)
+            ? data.books
+            : [];
+        const limited =
+          selectedGenre && selectedGenre !== 'Todos' ? list.slice(0, 10) : list;
+        setBooks(limited);
+        setLoading(false);
       })
-      .catch((err) => {
-        if (active) {
-          setError(err.message || 'Error al consultar libros.');
-          setLoading(false);
-        }
+      .catch(() => {
+        if (!isMounted) return;
+        setError('No se pudieron cargar los libros.');
+        setLoading(false);
       });
 
     return () => {
-      active = false;
+      isMounted = false;
     };
   }, [selectedGenre]);
 
   return (
-    <section className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+    <section aria-label="Catálogo de libros">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-white p-4 shadow-sm">
         <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por género">
           {GENRES.map((genre) => {
-            const isSelected = selectedGenre === genre;
+            const active = selectedGenre === genre;
             return (
               <button
                 key={genre}
                 type="button"
-                onClick={() => onSelectGenre(genre)}
-                className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
-                  isSelected
-                    ? 'bg-emerald-700 text-white'
+                onClick={() => dispatch(setSelectedGenre(genre))}
+                aria-pressed={active}
+                className={`rounded-md px-4 py-2 text-sm font-medium transition ${
+                  active
+                    ? 'bg-emerald-800 text-white'
                     : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                 }`}
               >
@@ -65,72 +75,72 @@ function BookCatalog({ selectedGenre, onSelectGenre }) {
           })}
         </div>
         <span className="text-xs text-slate-500">
-          {selectedGenre !== 'Todos' ? 'Máximo 10 libros por género' : 'Catálogo general'}
+          {selectedGenre === 'Todos'
+            ? 'Catálogo general'
+            : 'Máximo 10 libros por género'}
         </span>
       </div>
 
-      {loading && (
-        <p className="text-slate-600 bg-white p-6 rounded-xl border border-slate-200">
-          Cargando libros disponibles...
-        </p>
-      )}
+      {loading && <p className="text-slate-600">Cargando catálogo de libros...</p>}
 
       {error && (
-        <p role="alert" className="text-red-700 bg-red-50 p-4 rounded-xl border border-red-200">
+        <div
+          role="alert"
+          className="rounded-md border border-red-300 bg-red-50 p-4 text-red-700"
+        >
           {error}
-        </p>
-      )}
-
-      {!loading && !error && books.length === 0 && (
-        <p className="text-slate-600 bg-white p-6 rounded-xl border border-slate-200">
-          No hay libros disponibles para este género.
-        </p>
+        </div>
       )}
 
       {!loading && !error && (
-        <div data-testid="books-list" className="grid gap-4 md:grid-cols-2">
-          {books.map((book) => (
-            <article
-              key={book.id}
-              data-testid="book-card"
-              className="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-col justify-between gap-3"
-            >
-              <div>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {books.map((book) => {
+            const borrowers = Array.isArray(book.borrowedBy) ? book.borrowedBy : [];
+            return (
+              <article
+                key={book.id}
+                data-testid="book-card"
+                className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm"
+              >
                 <div className="flex items-start justify-between gap-2">
-                  <h3 className="text-lg font-bold text-slate-900">{book.title}</h3>
-                  <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+                  <h2 className="text-lg font-bold text-slate-900">{book.title}</h2>
+                  <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800">
                     {book.genre}
                   </span>
                 </div>
-                <p className="text-sm text-slate-600 mt-1">Autor: {book.author}</p>
-                <p className="text-xs text-slate-500 mt-0.5">ISBN: {book.isbn}</p>
-              </div>
+                <p className="mt-1 text-sm text-slate-600">Autor: {book.author}</p>
+                <p className="text-sm text-slate-500">ISBN: {book.isbn}</p>
 
-              <div className="flex flex-wrap gap-3 text-sm pt-2 border-t border-slate-100">
-                <span className="font-medium text-emerald-700">
-                  Disponibles: {book.availableCount}
-                </span>
-                <span className="font-medium text-amber-700">
-                  Prestadas: {book.borrowedCount}
-                </span>
-              </div>
+                <div className="mt-3 flex flex-wrap gap-4 text-sm font-medium">
+                  <span className="text-emerald-700">
+                    Disponibles: {book.availableCopies}
+                  </span>
+                  <span className="text-amber-700">
+                    Prestadas: {book.borrowedCopies}
+                  </span>
+                </div>
 
-              <div className="text-xs text-slate-700 bg-slate-50 p-3 rounded-lg">
-                <p className="font-semibold mb-1">Usuarios con copia prestada:</p>
-                {book.borrowedBy && book.borrowedBy.length > 0 ? (
-                  <ul className="list-disc list-inside space-y-0.5">
-                    {book.borrowedBy.map((borrower) => (
-                      <li key={`${book.id}-${borrower.userId}`}>
-                        {borrower.userName} (Devolución: {borrower.returnDate})
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-slate-500">Sin copias prestadas actualmente.</p>
-                )}
-              </div>
-            </article>
-          ))}
+                <div className="mt-4 rounded-md bg-slate-50 p-3">
+                  <p className="text-xs font-semibold text-slate-700">
+                    Usuarios con copia prestada:
+                  </p>
+                  {borrowers.length === 0 ? (
+                    <p className="mt-1 text-xs text-slate-500">
+                      Sin copias prestadas actualmente.
+                    </p>
+                  ) : (
+                    <ul className="mt-1 list-disc pl-5 text-xs text-slate-700">
+                      {borrowers.map((borrower, idx) => (
+                        <li key={`${book.id}-${borrower.userName}-${idx}`}>
+                          {borrower.userName} (Devolución: {borrower.dueDate})
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </article>
+            );
+          })}
         </div>
       )}
     </section>

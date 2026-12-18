@@ -1,13 +1,31 @@
 import React from 'react';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { Provider } from 'react-redux';
+import { configureStore } from '@reduxjs/toolkit';
 import { rest } from 'msw';
 import { server } from '../mocks/server';
+import libraryReducer from '../store/librarySlice';
 import BookCatalog from './BookCatalog';
 
+function renderCatalog() {
+  const testStore = configureStore({
+    reducer: { library: libraryReducer }
+  });
+  return render(
+    <Provider store={testStore}>
+      <BookCatalog />
+    </Provider>
+  );
+}
+
 describe('BookCatalog', () => {
+  afterEach(() => {
+    server.resetHandlers();
+  });
+
   test('muestra libros con autor, ISBN, copias disponibles/prestadas y usuarios con préstamo', async () => {
-    render(<BookCatalog selectedGenre="Todos" onSelectGenre={jest.fn()} />);
+    renderCatalog();
 
     await screen.findByText('Cien años de soledad');
     const cards = screen.getAllByTestId('book-card');
@@ -21,14 +39,9 @@ describe('BookCatalog', () => {
 
   test('filtra por género y muestra como máximo 10 libros', async () => {
     const user = userEvent.setup();
-    const Wrapper = () => {
-      const [genre, setGenre] = React.useState('Todos');
-      return <BookCatalog selectedGenre={genre} onSelectGenre={setGenre} />;
-    };
+    renderCatalog();
 
-    render(<Wrapper />);
     await screen.findByText('Cien años de soledad');
-
     await user.click(screen.getByRole('button', { name: 'Ficción' }));
 
     const cards = await screen.findAllByTestId('book-card');
@@ -41,8 +54,10 @@ describe('BookCatalog', () => {
       rest.get('/api/books', (req, res, ctx) => res(ctx.status(500)))
     );
 
-    render(<BookCatalog selectedGenre="Todos" onSelectGenre={jest.fn()} />);
+    renderCatalog();
 
-    expect(await screen.findByRole(/alert/i)).toHaveTextContent(/no se pudieron cargar los libros/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /no se pudieron cargar los libros/i
+    );
   });
 });

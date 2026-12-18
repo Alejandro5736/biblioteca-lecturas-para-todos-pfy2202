@@ -25,7 +25,7 @@ describe('Biblioteca Lecturas para Todos - Pruebas E2E', () => {
   });
 
   it('navega a Préstamos por Usuario y muestra libros con fechas de préstamo y devolución', () => {
-    cy.contains('button', 'Préstamos por Usuario').click();
+    cy.contains('a', 'Préstamos por Usuario').click();
     cy.contains('Usuarios y Libros Prestados').should('be.visible');
     cy.contains('Matías Soto').should('be.visible');
     cy.contains('2026-12-03').should('be.visible');
